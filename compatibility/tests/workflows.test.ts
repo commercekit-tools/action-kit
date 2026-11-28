@@ -17,6 +17,33 @@ it('CI is read-only and never publishes', () => {
   expect(Object.keys(ci.on)).toEqual(['pull_request', 'push', 'workflow_dispatch']);
   expect(JSON.stringify(ci)).not.toMatch(/packages.*write|npm publish/);
 });
+it('builds on Node 26 and retains installed-package execution on Node 24', () => {
+  const pin = readFileSync('.node-version', 'utf8').trim();
+  expect(pin).toMatch(/^26\.\d+\.\d+$/);
+  const ci = workflow('ci');
+  for (const [name, nodeVersion] of [
+    ['quality', { 'node-version-file': '.node-version' }],
+    ['cross-platform', { 'node-version': '24.21.0' }],
+  ] as const) {
+    const steps = ci.jobs[name].steps;
+    expect(
+      steps.find((step: { uses?: string }) => step.uses?.startsWith('actions/setup-node@')).with,
+    ).toEqual(nodeVersion);
+    const commands = steps.map((step: { run?: string }) => step.run).filter(Boolean);
+    expect(commands).toContain('npm install --global corepack@0.36.0');
+    expect(commands.indexOf('npm install --global corepack@0.36.0')).toBeLessThan(
+      commands.indexOf('corepack enable'),
+    );
+    expect(commands).toContain('pnpm install --frozen-lockfile');
+  }
+  expect(
+    ci.jobs['cross-platform'].steps.some((step: { run?: string }) => step.run === 'pnpm pack:check'),
+  ).toBe(true);
+  for (const name of ['notification-contract', 'ccv2-client']) {
+    const manifest = JSON.parse(readFileSync(`packages/${name}/package.json`, 'utf8'));
+    expect(manifest.engines.node).toBe('>=24.21.0');
+  }
+});
 it('keeps CodeQL steps on one version and groups their Dependabot updates', () => {
   const codeqlActions = workflow('codeql')
     .jobs.analyze.steps.map((step: { uses?: string }) => step.uses)
