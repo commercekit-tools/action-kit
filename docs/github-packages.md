@@ -51,6 +51,7 @@ permissions:
   packages: read
 steps:
   # Existing pinned checkout/setup-node steps configure the registry above.
+  - run: npm install --global corepack@0.36.0
   - run: corepack enable
   - run: pnpm install --frozen-lockfile
     env:

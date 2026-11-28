@@ -31,9 +31,10 @@ Provider rendering and delivery, Action inputs/outputs and summary writes, lifec
 
 Installation requires GitHub Packages access, including for public packages. Configure the scope registry and credentials using [the release configuration and authentication guide](docs/github-packages.md). Verify any future version's publication before adopting it; a source manifest alone is not evidence.
 
-Develop with Node **24.21.0** and pnpm **12.6.0**:
+Develop with Node **26.13.1** and pnpm **12.6.0**:
 
 ```sh
+npm install --global corepack@0.36.0
 corepack enable
 pnpm install --frozen-lockfile
 pnpm quality
