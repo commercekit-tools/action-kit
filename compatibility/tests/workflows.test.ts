@@ -30,10 +30,14 @@ it('builds on Node 26 and retains installed-package execution on Node 24', () =>
       steps.find((step: { uses?: string }) => step.uses?.startsWith('actions/setup-node@')).with,
     ).toEqual(nodeVersion);
     const commands = steps.map((step: { run?: string }) => step.run).filter(Boolean);
-    expect(commands).toContain('npm install --global corepack@0.36.0');
-    expect(commands.indexOf('npm install --global corepack@0.36.0')).toBeLessThan(
-      commands.indexOf('corepack enable'),
-    );
+    if (name === 'quality') {
+      expect(commands).toContain('npm install --global corepack@0.36.0');
+      expect(commands.indexOf('npm install --global corepack@0.36.0')).toBeLessThan(
+        commands.indexOf('corepack enable'),
+      );
+    } else {
+      expect(commands).not.toContain('npm install --global corepack@0.36.0');
+    }
     expect(commands).toContain('pnpm install --frozen-lockfile');
   }
   expect(
